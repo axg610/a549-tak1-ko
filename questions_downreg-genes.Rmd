@@ -162,7 +162,7 @@ for (name in c(
 
 writexl::write_xlsx(group_lists, "data/venn-down-group-genelists.xlsx")
 
-
+saveRDS(group_lists, "data/venn-dn-group-genelists.rds")
 
 cleanup_objects()
 
@@ -287,6 +287,60 @@ ggplot(df, aes(x = WT_naive, y = sham_naive)) +
   labs(caption = info)
 
 ggsave("dn_wt_vs_sham.png", h = 1.75, w = 3, dpi = 600)
+
+cleanup_objects()
+```
+
+Q1a.3: repeat correlation with entire Venn.
+
+```{r, fig.height=2, fig.width=4}
+
+wt_dn_258 = dea %>% 
+  filter(condition == "WT", sig == "dn") %>% 
+  pull(Gene)
+
+sham_dn_262 = dea %>% 
+  filter(condition == "sham", sig == "dn") %>% 
+  pull(Gene)
+
+genes = unique(c(wt_dn_258, sham_dn_262))
+
+df = tpm %>%
+  mutate(group = factor(group, levels = unique(group))) %>%
+  filter(
+    Gene %in% genes,
+    group %in% c("WT_naive", "sham_naive"),
+    treatment == "IL1B"
+  ) %>%
+  select(Gene, group, log2fold) %>%
+  group_by(Gene, group) %>%
+  summarize(log2fold = mean(log2fold), .groups = "drop") %>%
+  pivot_wider(names_from = "group", values_from = "log2fold")
+
+pearson = cor.test(df[,2][[1]], df[,3][[1]], method = "pearson")$estimate[[1]]
+
+deming = deming(sham_naive~WT_naive, df)
+deming_intercept = deming$coefficients[[1]]
+deming_slope = deming$coefficients[[2]]
+
+info = paste0(
+  "Pearson=", round(pearson, 2), 
+  "; slope=", round(deming_slope, 2),
+  "; intercept=", round(deming_intercept, 2)
+  )
+
+
+ggplot(df, aes(x = WT_naive, y = sham_naive)) +
+  geom_point(shape = 21, fill = "white", stroke = 0.3) +
+  geom_abline(
+    slope = deming_slope, intercept = deming_intercept, color = "blue", lwd = 0.3) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", lwd = 0.3) +
+  theme_prismLike +
+  scale_y_continuous(limits = c(0, -4.2), sec.axis = dup_axis()) +
+  scale_x_continuous(limits = c(0, -4.2)) +
+  labs(caption = info)
+
+ggsave("dn_wt_vs_sham_allGenes.png", h = 1.75, w = 3, dpi = 600)
 
 cleanup_objects()
 ```
@@ -446,6 +500,59 @@ ggplot(df, aes(x = WT_naive, y = TAK1KO_naive)) +
   labs(caption = info)
 
 ggsave("dn_wt_vs_ko.png", h = 1.75, w = 3, dpi = 600)
+
+cleanup_objects()
+```
+
+Q2a.3: repeat with entire Venn
+
+```{r, fig.height=2, fig.width=4}
+wt_dn_258 = dea %>% 
+  filter(condition == "WT", sig == "dn") %>% 
+  pull(Gene)
+
+ko_dn_1 = dea %>% 
+  filter(condition == "TAK1KO", rescue == "naive", sig == "dn") %>% 
+  pull(Gene)
+
+genes = unique(c(wt_dn_258, ko_dn_1))
+
+df = tpm %>%
+  mutate(group = factor(group, levels = unique(group))) %>%
+  filter(
+    Gene %in% genes,
+    group %in% c("WT_naive", "TAK1KO_naive"),
+    treatment == "IL1B"
+  ) %>%
+  select(Gene, group, log2fold) %>%
+  group_by(Gene, group) %>%
+  summarize(log2fold = mean(log2fold), .groups = "drop") %>%
+  pivot_wider(names_from = "group", values_from = "log2fold")
+
+pearson = cor.test(df[,2][[1]], df[,3][[1]], method = "pearson")$estimate[[1]]
+
+deming = deming(TAK1KO_naive~WT_naive, df)
+deming_intercept = deming$coefficients[[1]]
+deming_slope = deming$coefficients[[2]]
+
+info = paste0(
+  "Pearson=", round(pearson, 2), 
+  "; slope=", round(deming_slope, 2),
+  "; intercept=", round(deming_intercept, 2)
+  )
+
+
+ggplot(df, aes(x = WT_naive, y = TAK1KO_naive)) +
+  geom_point(shape = 21, fill = "white", stroke = 0.3) +
+  geom_abline(
+    slope = deming_slope, intercept = deming_intercept, color = "blue", lwd = 0.3) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", lwd = 0.3) +
+  theme_prismLike +
+  scale_y_continuous(limits = c(0, -4.2), sec.axis = dup_axis()) +
+  scale_x_continuous(limits = c(0, -4.2)) +
+  labs(caption = info)
+
+ggsave("dn_wt_vs_ko_allGenes.png", h = 1.75, w = 3, dpi = 600)
 
 cleanup_objects()
 ```
@@ -717,6 +824,63 @@ ggsave("dn_wt_vs_nat.png", h = 1.75, w = 3, dpi = 600)
 cleanup_objects()
 ```
 
+Q4a.2: repeat correlations with entire Venn
+
+```{r, fig.height=2, fig.width=4}
+
+wt_dn_258 = dea %>% 
+  filter(condition == "WT", sig == "dn") %>% 
+  pull(Gene)
+
+rescue_dn_72 = dea %>% 
+  filter(condition == "TAK1KO", rescue == "TAK1-smRNA", sig == "dn") %>% 
+  pull(Gene)
+
+genes = unique(c(wt_dn_258, rescue_dn_72))
+
+rescue_dn_72 = dea %>% 
+  filter(condition == "TAK1KO", rescue == "TAK1-smRNA", sig == "dn") %>% 
+  pull(Gene)
+
+df = tpm %>%
+  mutate(group = factor(group, levels = unique(group))) %>%
+  filter(
+    Gene %in% genes,
+    group %in% c("WT_naive", "TAK1KO_TAK1-smRNA"),
+    treatment == "IL1B"
+  ) %>%
+  select(Gene, group, log2fold) %>%
+  group_by(Gene, group) %>%
+  summarize(log2fold = mean(log2fold), .groups = "drop") %>%
+  pivot_wider(names_from = "group", values_from = "log2fold")
+
+pearson = cor.test(df[,2][[1]], df[,3][[1]], method = "pearson")$estimate[[1]]
+
+deming = deming(`TAK1KO_TAK1-smRNA`~WT_naive, df)
+deming_intercept = deming$coefficients[[1]]
+deming_slope = deming$coefficients[[2]]
+
+info = paste0(
+  "Pearson=", round(pearson, 2), 
+  "; slope=", round(deming_slope, 2),
+  "; intercept=", round(deming_intercept, 2)
+  )
+
+ggplot(df, aes(x = WT_naive, y = `TAK1KO_TAK1-smRNA`)) +
+  geom_point(shape = 21, fill = "white", stroke = 0.3) +
+  geom_abline(
+    slope = deming_slope, intercept = deming_intercept, color = "blue", lwd = 0.3) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", lwd = 0.3) +
+  theme_prismLike +
+  scale_y_continuous(limits = c(0, -4.2), sec.axis = dup_axis()) +
+  scale_x_continuous(limits = c(0, -4.2)) +
+  labs(caption = info)
+
+ggsave("dn_wt_vs_nat_allGenes.png", h = 1.75, w = 3, dpi = 600)
+
+cleanup_objects()
+```
+
 Q4b: effect of introducing native TAK1 smRNA to TAK1KO? **AG: 88.8% of wt_dn_258 folds moved back to negative in response to rescue. i.e., 88.8% of downregulations got rescued. 12.4% of all fold differentials were significant.**
 
 ```{r, fig.height=3, fig.width=4}
@@ -803,9 +967,9 @@ df %>%
 cleanup_objects()
 ```
 
-## Downregulated: WT vs rescue:
+## Downregulated: WT vs D175A:
 
-Q5a: How many genes significant in wt vs D175A? **AG: 3.5% of wt_dn_258 appears rescued.**
+Q5a: How many genes significant in wt vs D175A? **AG: 3.5% of wt_dn_258 appears rescued. Unique 4 genes are ADAMTS15, GADD45B, RIMBP3, SSTR5**
 
 ```{r}
 
@@ -830,6 +994,8 @@ plot_gene_sets(
   colorScale = myColors,
   heatmapColsplits = myColsplits
 )
+
+# setdiff(mutant_dn_13, wt_dn_258)
 
 cleanup_objects()
 ```
@@ -876,6 +1042,58 @@ ggplot(df, aes(x = WT_naive, y = `TAK1KO_mTAK1-smRNA`)) +
   labs(caption = info)
 
 ggsave("dn_wt_vs_D175A.png", h = 1.75, w = 3, dpi = 600)
+
+cleanup_objects()
+```
+
+Q5a.3: repeat correlations for entire Venn
+
+```{r fig.height=2, fig.width=4}
+wt_dn_258 = dea %>% 
+  filter(condition == "WT", sig == "dn") %>% 
+  pull(Gene)
+
+mutant_dn_13 = dea %>% 
+  filter(condition == "TAK1KO", rescue == "mTAK1-smRNA", sig == "dn") %>% 
+  pull(Gene)
+
+genes = unique(c(wt_dn_258, mutant_dn_13))
+
+df = tpm %>%
+  mutate(group = factor(group, levels = unique(group))) %>%
+  filter(
+    Gene %in% genes,
+    group %in% c("WT_naive", "TAK1KO_mTAK1-smRNA"),
+    treatment == "IL1B"
+  ) %>%
+  select(Gene, group, log2fold) %>%
+  group_by(Gene, group) %>%
+  summarize(log2fold = mean(log2fold), .groups = "drop") %>%
+  pivot_wider(names_from = "group", values_from = "log2fold")
+
+pearson = cor.test(df[,2][[1]], df[,3][[1]], method = "pearson")$estimate[[1]]
+
+deming = deming(`TAK1KO_mTAK1-smRNA`~WT_naive, df)
+deming_intercept = deming$coefficients[[1]]
+deming_slope = deming$coefficients[[2]]
+
+info = paste0(
+  "Pearson=", round(pearson, 2), 
+  "; slope=", round(deming_slope, 2),
+  "; intercept=", round(deming_intercept, 2)
+  )
+
+ggplot(df, aes(x = WT_naive, y = `TAK1KO_mTAK1-smRNA`)) +
+  geom_point(shape = 21, fill = "white", stroke = 0.3) +
+  geom_abline(
+    slope = deming_slope, intercept = deming_intercept, color = "blue", lwd = 0.3) +
+  geom_abline(slope = 1, intercept = 0, linetype = "dashed", lwd = 0.3) +
+  theme_prismLike +
+  scale_y_continuous(limits = c(0, -4.2), sec.axis = dup_axis()) +
+  scale_x_continuous(limits = c(0, -4.2)) +
+  labs(caption = info)
+
+ggsave("dn_wt_vs_D175A_allGenes.png", h = 1.75, w = 3, dpi = 600)
 
 cleanup_objects()
 ```

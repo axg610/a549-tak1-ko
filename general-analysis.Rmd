@@ -1234,7 +1234,7 @@ count_mat <- david_results %>%
   pivot_wider(
     names_from = "group",
     values_from = "Count",
-    values_fill = 1
+    values_fill = 0
   ) %>%
   column_to_rownames("Term") %>%
   as.matrix() %>%
@@ -1305,7 +1305,7 @@ dev.off()
 ```
 
 
-### Supplemental fig 14: more on pairwise venns
+### Supplemental fig 14: more on pairwise venns (upregulated)
 
 ```{r s14 pairwise violins, fig.height=2, fig.width=2}
 df = tpm %>%
@@ -1990,9 +1990,180 @@ cleanup_objects()
 
 
 
+### Supplemental fig 19: more on pairwise venns (downregulated)
+
+```{r s19 pairwise violins, fig.height=2, fig.width=2}
+df = tpm %>%
+  filter(treatment == "IL1B") %>%
+  select(Gene, group, log2fold) %>%
+  group_by(Gene, group) %>%
+  summarize(log2fold = mean(log2fold), .groups = "drop") %>%
+  mutate(
+    group = case_when(
+      group == "WT_naive" ~ "wt",
+      group == "sham_naive" ~ "sham",
+      group == "TAK1KO_naive" ~ "ko",
+      group == "TAK1KO_lipid" ~ "lipid",
+      group == "TAK1KO_TAK1-smRNA" ~ "rescue",
+      group == "TAK1KO_mTAK1-smRNA" ~ "mutant"
+    )
+  ) %>%
+  mutate(group = factor(
+    group, 
+    levels = c("wt", "sham", "ko", "lipid", "rescue", "mutant")
+  )) %>%
+  arrange(Gene, group)
+
+genelists = readRDS("data/venn-dn-group-genelists.rds")
 
 
+ttest_results = data.frame()
 
+for(listname in c(
+  "sham_dn_262",
+  "ko_dn_1",
+  "lipid_dn_0",
+  "rescue_dn_72",
+  "mutant_dn_13"
+)){
+  
+  # ===== identify genes =====
+  
+  l1 = genelists[[listname]]$Gene
+  g1 = sub("_.*", "", listname)
+  
+  l2 = genelists[["wt_dn_258"]]$Gene
+  g2 = "wt"
+  
+  goi = unique(c(l1, l2))
+  
+  filename = paste0(g1, "_", g2, "_violinPlot.png")
+  
+  # ===== generate violins =====
+  
+  plot_df = rbind(
+    df %>% filter(Gene %in% goi, group == g1),
+    df %>% filter(Gene %in% goi, group == g2)
+  ) %>%
+    mutate(group = factor(group, levels = c(g2, g1)))
+
+  ggplot(
+    plot_df,
+    aes(x = group, y = log2fold, fill = group)
+  ) +
+    geom_violin(
+      lwd = 0.2,
+      # fill = "firebrick2",
+      color = "black",
+      scale = "width"
+    ) +
+    geom_boxplot(
+      outliers = F,
+      lwd = 0.2,
+      # fill = "firebrick2",
+      color = "black",
+      width = 0.3
+    ) +
+    theme_prismLike +
+    theme(
+      aspect.ratio = 2,
+      legend.position = "none"
+    ) +
+    labs(x = NULL, title = length(goi)) +
+    scale_fill_manual(values = c("#D9D9D9", "#A6CEE3")) +
+    scale_y_continuous(
+      sec.axis = dup_axis(),
+      breaks = seq(-100, 100, by = 2),
+      expand = expansion(mult = 0.15)
+    )
+
+  ggsave(filename, h = 2, w = 2, dpi = 600)
+  
+  # ===== run t tests =====
+  
+  v1 = df %>%
+    filter(Gene %in% goi, group == g1) %>%
+    pull(log2fold)
+  
+  v2 = df %>%
+    filter(Gene %in% goi, group == g2) %>%
+    pull(log2fold)
+  
+  ttest = t.test(v1, v2, paired = TRUE)
+  p = ttest$p.value
+  meandiff = as.numeric(ttest$estimate)
+  mediandiff = median(v1) - median(v2)
+  
+  comparison = paste0(g2, " vs ", g1)
+  
+  out = data.frame(
+    comparison = comparison,
+    mean_diff = meandiff,
+    median_diff = mediandiff,
+    pval = p
+  )
+  
+  ttest_results = rbind(ttest_results, out)
+  
+}
+
+cleanup_objects()
+
+```
+
+```{r s19 example genes, fig.height=6, fig.width=3}
+
+# just manually commenting/uncommenting the ggplot: aes lines
+# to switch between fold and tpm.
+
+genes_to_plot = c(
+  "ADAMTS15", "GADD45B", "RIMBP3", "SSTR5"
+)
+
+
+df = tpm %>%
+  filter(Gene %in% genes_to_plot) %>%
+  mutate(group = factor(group, levels = unique(group))) %>%
+  mutate(Gene = factor(Gene, levels = genes_to_plot))
+
+ggplot(
+  df,
+  # aes(x = group, y = log2tpm)
+  aes(x = group, y = log2fold)
+) +
+  facet_grid(Gene~"", scales = "free_y") +
+  geom_boxplot(
+    aes(fill = treatment),
+    outliers = F,
+    lwd = 0.3,
+    color = "black",
+    position = position_dodge(width = 0.75)
+  ) +
+  geom_point(
+    aes(shape = treatment),
+    fill = "white",
+    color = "black",
+    stroke = 0.3,
+    position = position_dodge(width = 0.75)
+  ) +
+  scale_fill_manual(values = c("grey50", "#FC4E07")) +
+  scale_y_continuous(
+    sec.axis = dup_axis(),
+    breaks = scales::breaks_pretty(n = 4)
+    ) +
+  scale_shape_manual(values = c(21, 24)) +
+  theme_prismLike +
+  theme(
+    aspect.ratio = 0.75,
+    axis.text.x = element_blank(),
+    legend.position = "none",
+    panel.grid.major = element_line(color = "grey90")
+  )
+
+ggsave("s19.png", h = 6, w = 4, dpi = 1200)
+
+cleanup_objects()
+```
 
 
 
