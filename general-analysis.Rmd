@@ -699,7 +699,8 @@ cleanup_objects()
 ```{r plots for example genes, fig.height=2, fig.width=4}
 goi = c("CXCL5", "ZC3H12A", "RELB", "CXCL1", "STAT5A", "TNFAIP3")
 
-ylims = c(0, 13)
+# ylims = c(0, 13)
+ylims = c(0, NA)
 
 for(gene in goi){
   df = tpm %>%
@@ -755,13 +756,14 @@ for(gene in goi){
     scale_y_continuous(
       sec.axis = dup_axis(),
       expand = expansion(mult = c(0.005, 0.25)),
-      breaks = scales::breaks_pretty(n=3)
+      breaks = scales::breaks_pretty(n=4)
     ) +
     scale_x_discrete(
       expand = expansion(mult = 0.15)
     ) +
     coord_cartesian(ylim = ylims) +
-    labs(x = NULL, title = gene)
+    labs(x = NULL, title = gene) +
+    scale_fill_manual(values = c("white", "grey10"))
   
   ggsave(paste0(gene, ".png"), h = 1.5, w = 3, dpi = 600)
 }
